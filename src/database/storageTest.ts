@@ -7,16 +7,80 @@ export interface StorageTestRecord {
   created_at: string
 }
 
-export async function initializeStorageTest(): Promise<void> {
+export interface DatabaseDiagnostics {
+  version: number
+  tables: string[]
+  foreignKeysEnabled: boolean
+  integrityValid: boolean
+}
+
+const EXPECTED_TABLES = [
+  'storage_test',
+  'products',
+  'product_review_days',
+  'lots',
+  'inventory_reviews',
+  'review_items',
+  'review_item_lots',
+]
+
+export async function initializeStorageTest():
+  Promise<DatabaseDiagnostics> {
   const db = await getDatabase()
 
-  await db.execute(`
-    CREATE TABLE IF NOT EXISTS storage_test (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      message TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
+  const version = await db.getVersion()
+
+  const result = await db.query(`
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table'
+      AND name NOT LIKE 'sqlite_%'
+    ORDER BY name;
   `)
+
+  const tables = (result.values ?? []).map(
+    (row) => String(row.name)
+  )
+
+  const missingTables = EXPECTED_TABLES.filter(
+    (table) => !tables.includes(table)
+  )
+
+  if (missingTables.length > 0) {
+    throw new Error(
+      `Faltan tablas: ${missingTables.join(', ')}`
+    )
+  }
+
+  const foreignKeys = await db.query(
+    'PRAGMA foreign_keys;'
+  )
+
+  const violations = await db.query(
+    'PRAGMA foreign_key_check;'
+  )
+
+  const integrity = await db.query(
+    'PRAGMA integrity_check;'
+  )
+
+  const integrityValid =
+    (violations.values ?? []).length === 0 &&
+    integrity.values?.[0]?.integrity_check === 'ok'
+
+  if (!integrityValid) {
+    throw new Error(
+      'La base de datos presenta problemas de integridad.'
+    )
+  }
+
+  return {
+    version: version.version,
+    tables,
+    foreignKeysEnabled:
+      foreignKeys.values?.[0]?.foreign_keys === 1,
+    integrityValid,
+  }
 }
 
 export async function saveStorageTest(
@@ -44,7 +108,7 @@ export async function getStorageTestRecords():
   const result = await db.query(`
     SELECT id, message, created_at
     FROM storage_test
-    ORDER BY id DESC
+    ORDER BY id DESC;
   `)
 
   return (result.values ?? []) as StorageTestRecord[]
