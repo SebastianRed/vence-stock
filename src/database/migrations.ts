@@ -1,4 +1,3 @@
-
 export const DATABASE_VERSION = 2
 
 export const migrations = [

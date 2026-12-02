@@ -1,4 +1,3 @@
-
 import { getDatabase } from './database'
 
 export interface StorageTestRecord {

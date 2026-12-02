@@ -6,6 +6,7 @@ import {
   saveStorageTest,
   getStorageTestRecords,
   type StorageTestRecord,
+  type DatabaseDiagnostics,
 } from './database/storageTest'
 import './App.css'
 
@@ -21,16 +22,18 @@ function App() {
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [diagnostics, setDiagnostics] = useState<DatabaseDiagnostics | null>(null)
 
   useEffect(() => {
     let active = true
 
     async function initialize() {
       try {
-        await initializeStorageTest()
+        const info = await initializeStorageTest()
         const saved = await getStorageTestRecords()
 
         if (active) {
+          setDiagnostics(info)
           setRecords(saved)
           setReady(true)
           setError(null)
@@ -110,6 +113,36 @@ function App() {
         <p className="secondary">
           Plataforma: {Capacitor.getPlatform()}
         </p>
+
+        {diagnostics && (
+          <div>
+            <p>
+              Versión de la base de datos: {diagnostics.version}
+            </p>
+
+            <p>
+              Claves foráneas:{' '}
+              {diagnostics.foreignKeysEnabled
+                ? 'Activadas'
+                : 'Desactivadas'}
+            </p>
+
+            <p>
+              Integridad:{' '}
+              {diagnostics.integrityValid
+                ? 'Correcta'
+                : 'Error'}
+            </p>
+
+            <h3>Tablas disponibles</h3>
+
+            <ul>
+              {diagnostics.tables.map((table) => (
+                <li key={table}>{table}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && (
           <div className="error" role="alert">
