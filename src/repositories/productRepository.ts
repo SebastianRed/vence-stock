@@ -337,14 +337,6 @@ export async function setProductReviewDays(
     }
 
     await db.commitTransaction()
-
-    const product = await getProductById(id)
-
-    if (!product) {
-      throw new Error('No fue posible consultar el producto actualizado.')
-    }
-
-    return product
   } catch (error) {
     try {
       await db.rollbackTransaction()
@@ -357,4 +349,12 @@ export async function setProductReviewDays(
 
     throw error
   }
+
+  const product = await getProductById(id)
+
+  if (!product) {
+    throw new Error('No fue posible consultar el producto actualizado.')
+  }
+
+  return product
 }
