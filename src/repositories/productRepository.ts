@@ -168,6 +168,8 @@ export async function createProduct(
 
   await db.beginTransaction()
 
+  let id = 0
+
   try {
     await db.run(
       `
@@ -188,7 +190,7 @@ export async function createProduct(
       'SELECT last_insert_rowid() AS id;',
     )
 
-    const id = Number(idResult.values?.[0]?.id)
+    id = Number(idResult.values?.[0]?.id)
 
     if (!Number.isInteger(id) || id <= 0) {
       throw new Error('No fue posible obtener el ID del producto.')
@@ -208,14 +210,6 @@ export async function createProduct(
     }
 
     await db.commitTransaction()
-
-    const product = await getProductById(id)
-
-    if (!product) {
-      throw new Error('El producto fue creado, pero no pudo consultarse.')
-    }
-
-    return product
   } catch (error) {
     try {
       await db.rollbackTransaction()
@@ -228,6 +222,14 @@ export async function createProduct(
 
     throw error
   }
+
+  const product = await getProductById(id)
+
+  if (!product) {
+    throw new Error('El producto fue creado, pero no pudo consultarse.')
+  }
+
+  return product
 }
 
 export async function updateProduct(
